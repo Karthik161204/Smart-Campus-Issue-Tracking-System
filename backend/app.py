@@ -1,4 +1,4 @@
-﻿import os
+import os
 from flask import Flask, request, jsonify, session
 from flask_sqlalchemy import SQLAlchemy
 from datetime import datetime
@@ -17,7 +17,7 @@ app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 db = SQLAlchemy(app)
 
-# â”€â”€â”€ MODELS â”€â”€â”€
+# ─── MODELS ───
 class User(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     email = db.Column(db.String(120), unique=True, nullable=False)
@@ -48,7 +48,7 @@ class Notification(db.Model):
     is_read = db.Column(db.Boolean, default=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
-# â”€â”€â”€ AUTH ENDPOINTS â”€â”€â”€
+# ─── AUTH ENDPOINTS ───
 @app.route('/login', methods=['POST'])
 def login():
     data = request.json
@@ -87,7 +87,7 @@ def get_me():
         'role': session['user_role']
     })
 
-# â”€â”€â”€ ISSUE ENDPOINTS â”€â”€â”€
+# ─── ISSUE ENDPOINTS ───
 @app.route('/api/issues', methods=['GET'])
 def get_issues():
     issues = Issue.query.order_by(Issue.created_at.desc()).all()
@@ -118,3 +118,120 @@ def create_issue():
         priority=data.get('priority'),
         reported_by=data.get('reportedBy'),
         image=data.get('image')
+    )
+    db.session.add(new_issue)
+    db.session.commit()
+    return jsonify({'message': 'Issue created'}), 201
+
+@app.route('/api/issues/<issue_id>', methods=['PUT'])
+def update_issue(issue_id):
+    issue = Issue.query.get(issue_id)
+    if not issue:
+        return jsonify({'error': 'Not found'}), 404
+    
+    data = request.json
+    if 'status' in data: 
+        old_status = issue.status
+        issue.status = data['status']
+        # Trigger Notification when issue is resolved
+        if issue.status == 'Resolved' and old_status != 'Resolved':
+            notif = Notification(
+                user_email=issue.reported_by,
+                message=f"Your issue '{issue.title}' has been resolved",
+                issue_id=issue.id,
+                title=issue.title
+            )
+            db.session.add(notif)
+            
+    if 'assignedTo' in data: issue.assigned_to = data['assignedTo']
+    if 'afterImage' in data: issue.after_image = data['afterImage']
+    
+    db.session.commit()
+    return jsonify({'message': 'Issue updated'})
+
+# ─── NOTIFICATION ENDPOINTS ───
+@app.route('/notifications', methods=['GET'])
+def get_notifications():
+    if 'user_email' not in session:
+        return jsonify({'error': 'Not logged in'}), 401
+    
+    notifs = Notification.query.filter_by(user_email=session['user_email']).order_by(Notification.created_at.desc()).all()
+    return jsonify([{
+        'id': n.id,
+        'message': n.message,
+        'issue_id': n.issue_id,
+        'title': n.title,
+        'isRead': n.is_read,
+        'createdAt': n.created_at.isoformat()
+    } for n in notifs])
+
+@app.route('/notifications/<int:notif_id>/read', methods=['PUT'])
+def mark_read(notif_id):
+    notif = Notification.query.get(notif_id)
+    if notif:
+        notif.is_read = True
+        db.session.commit()
+    return jsonify({'message': 'Marked as read'})
+
+# ─── STATS ───
+@app.route('/api/stats', methods=['GET'])
+def get_stats():
+    total = Issue.query.count()
+    pending = Issue.query.filter(Issue.status != 'Resolved', Issue.status != 'Closed').count()
+    resolved = Issue.query.filter_by(status='Resolved').count()
+    return jsonify({
+        'total': total,
+        'pending': pending,
+        'resolved': resolved
+    })
+
+# ─── DB SEEDING ───
+def seed_db():
+    if User.query.first(): return # Already seeded
+    
+    # Static demo accounts
+    users = [
+        User(email='admin@campus.edu',   password=generate_password_hash('admin123'), name='Admin User', role='admin'),
+        User(email='student@campus.edu', password=generate_password_hash('user123'),  name='Karthik Raj', role='user'),
+        User(email='rajesh@campus.edu',  password=generate_password_hash('staff123'), name='Rajesh Kumar', role='staff'),
+        User(email='priya@campus.edu',   password=generate_password_hash('staff123'), name='Priya Sharma', role='staff'),
+        User(email='arjun@campus.edu',   password=generate_password_hash('staff123'), name='Arjun Singh',  role='staff'),
+    ]
+    
+    # Mock data for issues
+    issues = [
+        Issue(id='ISS-9402', title='Power Outage', description='No power in Block A Room 201', category='Electrical', location='Block A', priority='Critical', status='Assigned', reported_by='student@campus.edu', assigned_to='Rajesh Kumar'),
+        Issue(id='ISS-3102', title='Leaking Pipe', description='Water leak in the main cafeteria', category='Plumbing', location='Cafeteria', priority='High', status='Reported', reported_by='student@campus.edu'),
+        Issue(id='ISS-1122', title='Slow WiFi', description='WiFi signal is very weak in Library', category='Network', location='Library', priority='Medium', status='In Progress', reported_by='student@campus.edu', assigned_to='Priya Sharma'),
+    ]
+    
+    for u in users: db.session.add(u)
+    for i in issues: db.session.add(i)
+    db.session.commit()
+
+# ─── NAVIGATION ───
+@app.route('/')
+def index():
+    return app.send_static_file('index.html')
+
+@app.route('/admin')
+def admin_page():
+    return app.send_static_file('admin.html')
+
+@app.route('/staff')
+def staff_page():
+    return app.send_static_file('staff.html')
+
+@app.route('/user')
+def user_page():
+    return app.send_static_file('user.html')
+
+@app.route('/<path:path>')
+def serve_static(path):
+    return app.send_static_file(path)
+
+if __name__ == '__main__':
+    with app.app_context():
+        db.create_all()
+        seed_db()
+    app.run(debug=True, port=8000)
