@@ -1,9 +1,9 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>User Dashboard â€“ Smart Campus</title>
+  <title>User Dashboard – Smart Campus</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
   <link rel="stylesheet" href="styles.css"/>
   <style>
@@ -95,11 +95,11 @@
                   <i class="fas fa-location-dot"></i>
                   <input type="text" id="issue-location" class="form-control" placeholder="e.g. Block A, Room 201" list="location-list" />
                   <datalist id="location-list">
-                    <option value="Block A â€“ Room 101">
-                    <option value="Block A â€“ Room 201">
-                    <option value="Block B â€“ Lab 1">
-                    <option value="Block B â€“ Lab 2">
-                    <option value="Block C â€“ Ground Floor">
+                    <option value="Block A – Room 101">
+                    <option value="Block A – Room 201">
+                    <option value="Block B – Lab 1">
+                    <option value="Block B – Lab 2">
+                    <option value="Block C – Ground Floor">
                     <option value="Library">
                     <option value="Auditorium">
                     <option value="Hostel Block">
@@ -133,3 +133,134 @@
           </div>
         </div>
 
+        <!-- HISTORY SECTION -->
+        <section id="my-issues-section">
+          <div class="section-header" style="margin-bottom: 16px;">
+            <div class="section-title">My Recent History</div>
+          </div>
+          <div id="my-issues-list" style="display: flex; flex-direction: column; gap: 16px;">
+             <!-- API rendered -->
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- NOTIFICATION DRAWER -->
+<div id="notif-drawer-overlay" class="modal-overlay" style="display:none; z-index:1099;" onclick="toggleNotif()"></div>
+<aside id="notif-drawer" class="notif-drawer">
+  <div class="notif-drawer-header">
+    <div class="notif-drawer-title"><i class="fas fa-bell"></i> Notifications</div>
+    <button class="btn-sm btn-ghost" onclick="toggleNotif()"><i class="fas fa-times"></i></button>
+  </div>
+  <div id="notif-list" class="notif-list">
+    <!-- Rendered via JS -->
+  </div>
+</aside>
+
+<script src="script.js"></script>
+<script>
+  let capturedImageData = null;
+
+  document.addEventListener('DOMContentLoaded', async () => {
+    const user = requireAuth('user');
+    if (!user) return;
+    document.getElementById('sidebar-name').textContent = user.name;
+    document.getElementById('sidebar-avatar').textContent = user.name.substring(0, 2).toUpperCase();
+    await renderMyIssues();
+  });
+
+  async function submitIssue() {
+    const title = document.getElementById('issue-title').value.trim();
+    const cat = document.getElementById('issue-category').value;
+    const loc = document.getElementById('issue-location').value.trim();
+    const desc = document.getElementById('issue-desc').value.trim();
+    const btn = document.getElementById('submit-btn');
+
+    if (!title || !cat || !loc || !desc) {
+      showAlert('danger', 'Please fill in all required fields.');
+      return;
+    }
+
+    const priority = detectPriority(title, desc);
+    const user = getUser();
+    
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+    
+    await addIssue({
+      id: 'ISS-' + Math.floor(1000 + Math.random() * 9000),
+      title,
+      category: cat,
+      location: loc,
+      description: desc,
+      priority,
+      reportedBy: user.email,
+      image: capturedImageData
+    });
+
+    showAlert('success', '<strong>Success!</strong> Your request has been logged and assigned.');
+    resetForm();
+    await renderMyIssues();
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-paper-plane"></i> Submit Request';
+  }
+
+  function resetForm() {
+    document.getElementById('issue-title').value = '';
+    document.getElementById('issue-category').value = '';
+    document.getElementById('issue-location').value = '';
+    document.getElementById('issue-desc').value = '';
+    removeImage();
+  }
+
+  async function renderMyIssues() {
+    const issues = await getIssues();
+    const user = getUser();
+    const myIssues = issues.filter(i => i.reportedBy === user.email);
+    const container = document.getElementById('my-issues-list');
+
+    if (!myIssues.length) {
+      container.innerHTML = '<div class="empty-state">No issues reported yet.</div>';
+      return;
+    }
+
+    container.innerHTML = myIssues.map(issue => `
+      <div class="issue-card" id="issue-${issue.id}" style="padding:16px;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px;">
+          <div>
+            <div style="font-weight:600; font-size:14px; color:var(--text);">${issue.title}</div>
+            <div style="font-size:11px; font-family:'JetBrains Mono'; color:var(--text-muted);">${issue.id}</div>
+          </div>
+          <span class="badge badge-${issue.status.toLowerCase().replace(/\s+/g,'')}">${issue.status}</span>
+        </div>
+        <div style="font-size:12px; color:var(--text-muted);"><i class="fas fa-location-dot" style="margin-right:4px;"></i>${issue.location}</div>
+      </div>
+    `).join('');
+  }
+
+  function previewImage(input) {
+    if (input.files[0]) {
+      const reader = new FileReader();
+      reader.onload = e => {
+        capturedImageData = e.target.result;
+        document.getElementById('drop-zone').style.display = 'none';
+        document.getElementById('image-preview-container').style.display = 'block';
+        document.getElementById('image-preview-img').src = e.target.result;
+      };
+      reader.readAsDataURL(input.files[0]);
+    }
+  }
+
+  function removeImage() {
+    capturedImageData = null;
+    document.getElementById('drop-zone').style.display = 'flex';
+    document.getElementById('image-preview-container').style.display = 'none';
+  }
+
+  function onTitleInput() { /* duplicate check logic if needed */ }
+</script>
+</body>
+</html>
