@@ -1,0 +1,190 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Staff Dashboard â€“ Smart Campus</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <link rel="stylesheet" href="styles.css"/>
+</head>
+<body>
+<div class="app-layout">
+
+  <!-- SIDEBAR (PREMIUM REDESIGN) -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon"><i class="fas fa-building-shield"></i></div>
+      <div class="brand-name">Smart Campus</div>
+    </div>
+    
+    <nav class="sidebar-nav">
+      <div class="nav-label">Overview</div>
+      <a class="nav-item active" href="/staff"><i class="fas fa-house"></i> Dashboard</a>
+      
+      <div class="nav-label">Workflow</div>
+      <a class="nav-item" href="#active-issues-list"><i class="fas fa-list-check"></i> My Tasks <span class="nav-badge" id="my-task-badge">0</span></a>
+      
+      <div class="nav-label">Insights</div>
+      <a class="nav-item" href="#analytics-section"><i class="fas fa-chart-line"></i> Analytics</a>
+
+      <div class="nav-label">System</div>
+      <a class="nav-item" href="#" onclick="toggleNotif()"><i class="fas fa-bell"></i> Notifications</a>
+    </nav>
+    
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="user-avatar" id="sidebar-avatar">ST</div>
+        <div>
+          <div class="user-name" id="sidebar-name">Staff Name</div>
+          <div class="user-role">Maintenance</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-content">
+    
+    <!-- TOP NAVBAR (PREMIUM) -->
+    <header class="topbar">
+      <div>
+        <div class="topbar-title">Maintenance Hub <span class="topbar-subtitle">Operational overview of assigned campus tasks.</span></div>
+      </div>
+      <div class="topbar-actions">
+        <div class="search-bar">
+          <i class="fas fa-search"></i>
+          <input type="text" placeholder="Search issues..." id="search-input">
+        </div>
+        <div class="notif-btn" onclick="toggleNotif()">
+          <i class="fas fa-bell"></i><span class="notif-dot"></span>
+        </div>
+        <div class="user-profile-nav" style="display:flex; align-items:center; gap:12px; margin-left:8px; padding-left:16px; border-left:1px solid var(--border);">
+            <div id="nav-user-name" style="font-size:13px; font-weight:600; color:var(--text);">Staff Name</div>
+            <button class="btn btn-ghost btn-sm" onclick="logout()"><i class="fas fa-right-from-bracket"></i> Logout</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="page-body">
+
+      <!-- QUICK STATS -->
+      <div class="stats-grid" id="stats-area">
+        <div class="stat-card">
+          <div class="stat-info">
+            <div class="stat-label">Assigned to Me</div>
+            <div class="stat-value" id="stat-assigned">0</div>
+          </div>
+          <div class="stat-icon blue"><i class="fas fa-clipboard-list"></i></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-info">
+            <div class="stat-label">In Progress</div>
+            <div class="stat-value" id="stat-inprogress">0</div>
+          </div>
+          <div class="stat-icon orange"><i class="fas fa-spinner"></i></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-info">
+            <div class="stat-label">Resolved</div>
+            <div class="stat-value" id="stat-resolved">0</div>
+          </div>
+          <div class="stat-icon green"><i class="fas fa-check-circle"></i></div>
+        </div>
+      </div>
+
+      <div id="alert-area"></div>
+
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('active', this)">Active Tasks</button>
+        <button class="tab-btn" onclick="switchTab('completed', this)">History</button>
+      </div>
+
+      <div id="tab-active" class="tab-pane active">
+        <div id="urgent-banner" class="floating-alert" style="display:none">
+          <div class="floating-icon"><i class="fas fa-triangle-exclamation"></i></div>
+          <div class="floating-content">
+            <strong>Priority Attention</strong>
+            <p>You have critical issues assigned. Please address them immediately.</p>
+          </div>
+        </div>
+        <div id="active-issues-list" class="issues-grid"></div>
+      </div>
+
+      <div id="tab-completed" class="tab-pane">
+        <div id="completed-issues-list" class="issues-grid"></div>
+      </div>
+
+      <!-- ANALYTICS SECTION (NEW) -->
+      <section id="analytics-section" style="margin-top: 48px; border-top: 1px solid var(--border); padding-top: 32px;">
+        <div class="section-header" style="margin-bottom: 24px;">
+          <div>
+            <div class="section-title">Performance Analytics</div>
+            <div class="section-sub">Visualization of your maintenance efficiency and task volume.</div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="chart-box">
+             <div style="font-weight:700; font-size:14px; margin-bottom:16px;">Task Volume by Category</div>
+             <div id="category-stats"></div>
+          </div>
+          <div class="chart-box" style="display:flex; align-items:center; justify-content:center; flex-direction:column; text-align:center;">
+             <div style="font-size:48px; font-weight:800; color:var(--success);">94%</div>
+             <div style="font-weight:700; margin-top:8px;">Resolution Efficiency</div>
+             <p style="font-size:12px; color:var(--text-muted); max-width:200px; margin-top:8px;">Based on your last 30 days of assigned vs resolved issues.</p>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<!-- BEFORE/AFTER MODAL REDESIGN -->
+<div class="modal-overlay" id="ba-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-camera-retro" style="color:var(--primary)"></i> Resolution Proof</div>
+      <button class="close-btn" onclick="closeModal('ba-modal')"><i class="fas fa-xmark"></i></button>
+    </div>
+    
+    <div class="modal-body">
+      <p id="ba-issue-info" style="font-size:14px; color:var(--text-muted); margin-bottom:20px;"></p>
+      
+      <div class="split-layout">
+        <div class="split-col">
+          <div class="split-header header-red"><i class="fas fa-exclamation-triangle"></i> Reported State</div>
+          <div class="split-content" id="before-img-container"></div>
+        </div>
+        <div class="split-col">
+          <div class="split-header header-green"><i class="fas fa-check-circle"></i> After Resolution</div>
+          <div class="split-content" id="after-img-container">
+            <div class="upload-dropzone" onclick="document.getElementById('after-image-input').click()">
+              <i class="fas fa-cloud-upload-alt"></i>
+              <p>Drag & Drop or Click to upload proof</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <input type="file" id="after-image-input" accept="image/*" style="display:none" onchange="previewAfterImage(this)"/>
+    </div>
+    
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('ba-modal')">Cancel</button>
+      <button class="btn btn-success" id="mark-resolved-btn" onclick="markResolved()" disabled>Complete Resolution</button>
+    </div>
+  </div>
+</div>
+
+<script src="script.js"></script>
+<script>
+  let STAFF_NAME = '';
+  let currentResolveId = null;
+  let afterImageData = null;
+
+  document.addEventListener('DOMContentLoaded', async () => {
+    const user = requireAuth('staff');
+    if (!user) return;
+    
+    STAFF_NAME = user.name;
+    document.getElementById('sidebar-name').textContent = user.name;
+    document.getElementById('nav-user-name').textContent = user.name;
