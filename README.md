@@ -21,3 +21,15 @@ Smart-Campus-Issue-Tracking-System/
     â””â”€â”€ smart_campus.db # SQLite database
 ```
 
+## Setup & Run
+
+1. Install backend dependencies (or activate your existing virtual environment):
+   ```bash
+   pip install -r backend/requirements.txt
+   ```
+2. Start the Flask server:
+   ```bash
+   python backend/app.py
+   ```
+3. Open `http://127.0.0.1:8000` in your browser.
+
