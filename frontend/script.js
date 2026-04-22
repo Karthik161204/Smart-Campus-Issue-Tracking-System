@@ -1,11 +1,11 @@
-﻿/**
+/**
  * Smart Campus Issue Tracking System - script.js
  * High-End SaaS API-First Client
  */
 
 const API_BASE = '/api';
 
-// â”€â”€â”€ AUTHENTICATION HELPERS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── AUTHENTICATION HELPERS ───────────────────────
 
 async function login() {
     const email = document.getElementById('email').value;
@@ -82,7 +82,7 @@ function requireAuth(role) {
     return user;
 }
 
-// â”€â”€â”€ SIDEBAR NAVIGATION LOGIC â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── SIDEBAR NAVIGATION LOGIC ─────────────────────
 
 function initSidebarNavigation() {
     const navItems = document.querySelectorAll('.nav-item');
@@ -116,7 +116,7 @@ function initSidebarNavigation() {
     });
 }
 
-// â”€â”€â”€ API DATA HELPERS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── API DATA HELPERS ─────────────────────────────
 
 async function apiFetch(endpoint, options = {}) {
     try {
@@ -157,7 +157,7 @@ async function getStats() {
     return await apiFetch('/stats');
 }
 
-// â”€â”€â”€ UI UTILITIES â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── UI UTILITIES ─────────────────────────────────
 
 function initNotificationSystem() {
     const user = getUser();
@@ -284,3 +284,27 @@ function detectPriority(title, desc) {
 }
 
 // Simple toast/alert area helper
+function showAlert(type, html) {
+    const area = document.getElementById('alert-area');
+    if (!area) return;
+    area.innerHTML = `
+      <div class="floating-alert" style="border-left-color: var(--${type});">
+        <div class="floating-icon" style="background:var(--${type}-bg); color:var(--${type}); animation:none;"><i class="fas fa-${type==='success'?'check':'exclamation'}"></i></div>
+        <div class="floating-content"><p>${html}</p></div>
+      </div>
+    `;
+    setTimeout(() => { area.innerHTML = ''; }, 5000);
+}
+
+// Mock Staff Data for dropdowns (Static but could be fetched from API if needed)
+const MOCK_STAFF = [
+  { name: 'Rajesh Kumar', specialty: 'Electrical', avatar: 'RK', resolved: 24 },
+  { name: 'Priya Sharma', specialty: 'Plumbing', avatar: 'PS', resolved: 18 },
+  { name: 'Arjun Singh',  specialty: 'Network',  avatar: 'AS', resolved: 32 }
+];
+
+// Initialize navigation on all pages
+document.addEventListener('DOMContentLoaded', () => {
+    initSidebarNavigation();
+    initNotificationSystem();
+});
